@@ -81,9 +81,10 @@
     - Make sure a **Seriel Number** was generarted on launch
     - Set **Water Sensor** location
         - Make sure to [Enable One Wire Interface](#Enable-One-Wire-Interface)
-        - Default Location is `/sys/bus/w1/devices/xxxxxxxx`
-        - Select device
-        - Done!
+        - Leave the location blank to detect a single DS18B20 (`28-*`) under
+          `/sys/bus/w1/devices/`. This also works if the saved probe was replaced.
+        - If several probes are connected, set `WaterSensorLocation` to the
+          device name or full directory path. Ambiguous matches are skipped.
     - Set a **Reset Switch Pin** and a **Reset LED Pin**
 
 ### Contributing

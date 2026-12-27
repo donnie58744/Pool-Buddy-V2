@@ -1,17 +1,33 @@
+from fnmatch import fnmatchcase
+from pathlib import Path
+
 from scripts import DEFAULT
 from scripts.ConfigDriver import ConfigDriver
 from scripts.CustomTerminal import PrintColor
-import glob
+
+
 class WaterProbeDriver():
+    base_dir = Path('/sys/bus/w1/devices')
+
     def __init__(self):
-        try:
-            settingsConfig = ConfigDriver(jsonFile=DEFAULT.configFilePath)
-            base_dir = '/sys/bus/w1/devices/'
-            self.device_path = glob.glob(base_dir + settingsConfig.getConfig()["WaterSensorLocation"])[0] #get file path of sensor
-        except IndexError:
-            PrintColor.red('Cant Find Water Probe')
-            self.device_path = ''
-            pass
+        settings = ConfigDriver(jsonFile=DEFAULT.configFilePath).getConfig() or {}
+        location = settings.get('WaterSensorLocation') or ''
+        self.device_path = self.find_probe(location)
+
+    def find_probe(self, location):
+        """Prefer the configured probe, or discover a single DS18B20."""
+        devices = [p.parent for p in self.base_dir.glob('*/w1_slave') if p.is_file()]
+        pattern = Path(location).name
+        matches = [p for p in devices if fnmatchcase(p.name, pattern)]
+        if not matches:
+            matches = [p for p in devices if p.name.startswith('28-')]
+        if len(matches) == 1:
+            return str(matches[0])
+        if matches:
+            PrintColor.red('Multiple water probes found. Set WaterSensorLocation.')
+        else:
+            PrintColor.red('Cannot find water probe')
+        return ''
 
     def read_temp_raw(self):
         try:
@@ -23,6 +39,8 @@ class WaterProbeDriver():
             pass
 
     def read_temp(self):
+        if not self.device_path:
+            return None
         try:
             valid, temp = self.read_temp_raw()
 
